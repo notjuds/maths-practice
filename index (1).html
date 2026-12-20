@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths practice</title>
+<meta name="claude:search" content="A maths practice site with a one-minute quiz and a past papers section. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Bright yellow arcade-style card with a big countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Theme colours (light / dark) ---------- */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffd23f,#1d1a3a);
+  --card:light-dark(#fffaf0,#2a2652);
+  --ink:light-dark(#1d1a3a,#fff6dc);
+  --soft:light-dark(#6b6688,#b9b4d9);
+  --accent:light-dark(#ff4f5a,#ff6b74);
+  --good:#1f9e6e;
+  --ring:light-dark(#efe6cf,#3b3670);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font:17px/1.5 Fredoka,system-ui,sans-serif;display:grid;place-items:center;padding:16px;overflow-x:clip}
+
+main{width:100%;max-width:520px;background:var(--card);border-radius:28px;padding:28px 24px;
+  box-shadow:0 10px 0 var(--ink);border:3px solid var(--ink);text-align:center}
+h1{margin:0 0 4px;font-size:40px;line-height:1.05;font-weight:700}
+p{margin:0 0 18px;color:var(--soft)}
+
+/* Countdown ring: an SVG circle whose dash length shrinks as time runs out */
+.timer{position:relative;width:180px;height:180px;margin:8px auto 16px}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:14}
+#track{stroke:var(--ring)}
+#bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+#time{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:700}
+
+#question,.big{font-size:clamp(28px,7vw,44px);line-height:1.25;font-weight:700;margin:0 0 12px;min-height:1.25em}
+#question small{font-size:.6em;color:var(--soft)}
+.stats{display:flex;justify-content:center;gap:24px;margin-bottom:16px;font-size:18px}
+.stats b{font-size:26px}
+
+input{font:inherit;font-size:32px;width:100%;max-width:260px;text-align:center;padding:10px;
+  border:3px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+button{font:inherit;font-weight:600;font-size:20px;min-height:48px;padding:10px 28px;margin:6px;
+  border:3px solid var(--ink);border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;
+  box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.plain{background:var(--card);color:var(--ink)}
+
+/* Flash feedback after each answer */
+.right{animation:pop .25s}
+.wrong{animation:shake .3s}
+@keyframes pop{50%{transform:scale(1.12);color:var(--good)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Home screen: grid of section buttons */
+.sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:8px}
+.sections button{margin:0;padding:14px;display:grid;align-content:start;gap:2px;text-align:left;background:var(--card);color:var(--ink)}
+.sections button:hover{background:var(--bg)}
+.sections .sign{font-size:34px;line-height:1;color:var(--accent)}
+.sections small{color:var(--soft);font-weight:400;font-size:15px}
+h2{margin:12px 0 4px;font-size:28px;line-height:1.1}
+.sections.list{grid-template-columns:1fr}
+.sections.two{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 2 per row inside a folder */
+.backBtn,#quizBackBtn{margin-top:14px}
+#sectionName{margin:0;font-weight:600;color:var(--accent)}
+
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Maths practice</h1>
+
+  <!-- Screen 1: home. Choose a part of the site -->
+  <section id="homeScreen">
+    <p>Choose what you want to practise.</p>
+    <div class="sections">
+      <button id="quizBtn"><span class="sign">1:00</span><span>One minute quiz</span>
+        <small>Quick questions from Year 7 to A level</small></button>
+      <button id="papersBtn"><span class="sign">✎</span><span>Past papers</span>
+        <small>Full exam papers</small></button>
+    </div>
+  </section>
+
+  <!-- Screen 2: quiz levels. Buttons are filled in by renderQuizMenu() from SECTIONS -->
+  <section id="quizScreen" hidden>
+    <h2 id="quizTitle">One minute quiz</h2>
+    <p>Pick a level, then answer as many as you can in 60 seconds. Right answers move on by themselves.</p>
+    <div class="sections list" id="sections"></div>
+    <button class="plain" id="quizBackBtn">Back</button>
+  </section>
+
+  <!-- Screen 3: past papers. Empty for now: papers get added here later -->
+  <section id="papersScreen" hidden>
+    <h2>Past papers</h2>
+    <p>Past papers are coming soon.</p>
+    <div id="papersList"></div>
+    <button class="plain backBtn">Back</button>
+  </section>
+
+  <!-- Screen 4: playing -->
+  <section id="gameScreen" hidden>
+    <p id="sectionName"></p>
+    <div class="timer">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle id="track" cx="60" cy="60" r="52"/>
+        <circle id="bar" cx="60" cy="60" r="52"/>
+      </svg>
+      <div id="time" aria-live="off">60</div>
+    </div>
+    <div class="stats">
+      <span>Correct <b id="score">0</b></span>
+      <span>Wrong <b id="wrong">0</b></span>
+    </div>
+    <div id="question" aria-live="polite"></div>
+    <form id="answerForm" autocomplete="off">
+      <input id="answer" type="number" inputmode="numeric" aria-label="Your answer" required>
+      <div><button type="submit">Enter</button><button type="button" id="skipBtn" class="plain">Skip</button><button type="button" id="quitBtn" class="plain">Quit</button></div>
+    </form>
+  </section>
+
+  <!-- Screen 5: results -->
+  <section id="endScreen" hidden>
+    <p>Time's up!</p>
+    <div id="finalScore" class="big"></div>
+    <p id="endDetail"></p>
+    <button id="againBtn">Play again</button>
+    <button id="levelsBtn" class="plain">Change level</button>
+  </section>
+</main>
+
+<script>
+{
+  /* =========================================================
+     1. SETTINGS: change these to make your own version
+     ========================================================= */
+  const SETTINGS = {
+    seconds: 60                        // length of a round
+  };
+
+  /* =========================================================
+     2. QUESTION MAKERS: each function makes one kind of
+        question and returns { text, answer }. `text` can hold
+        <sup>/<sub> tags for powers. Every answer is a whole
+        number, so it can be typed quickly.
+     ========================================================= */
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+  function pick(list) {
+    return list[randomInt(0, list.length - 1)];
+  }
+  // Shows negative numbers in brackets with a proper minus sign: (−4)
+  function num(n) {
+    return n < 0 ? `(−${-n})` : `${n}`;
+  }
+  // Same, without brackets: −4
+  function minus(n) {
+    return n < 0 ? `−${-n}` : `${n}`;
+  }
+  // 1st, 2nd, 3rd, 4th … 21st, 22nd
+  function ordinal(n) {
+    const ends = ['th', 'st', 'nd', 'rd'], last2 = n % 100;
+    return n + (ends[(last2 - 20) % 10] || ends[last2] || ends[0]);
+  }
+  // "3x²" but "x²" when the number in front is 1
+  function term(coef, power) {
+    const c = coef === 1 ? '' : coef;
+    return power === 1 ? `${c}x` : `${c}x<sup>${power}</sup>`;
+  }
+
+  // ---- GCSE ----
+  function negatives() {
+    const a = randomInt(-12, 12) || -5, b = randomInt(-12, -1);
+    return pick([
+      { text: `${num(a)} + ${num(b)}`, answer: a + b },
+      { text: `${num(a)} − ${num(b)}`, answer: a - b },
+      { text: `${num(a)} × ${num(b)}`, answer: a * b }
+    ]);
+  }
+  function powers() {
+    if (Math.random() < 0.6) { const b = randomInt(2, 15); return { text: `${b}<sup>2</sup>`, answer: b * b }; }
+    const b = randomInt(2, 5); return { text: `${b}<sup>3</sup>`, answer: b ** 3 };
+  }
+  function roots() {
+    const n = randomInt(2, 15);
+    return { text: `√${n * n}`, answer: n };
+  }
+  function percentages() {
+    const p = pick([5, 10, 20, 25, 50, 75]);
+    const amount = randomInt(1, 20) * 20;        // multiples of 20 keep answers whole
+    return { text: `${p}% of ${amount}`, answer: p * amount / 100 };
+  }
+  function fractionOf() {
+    const d = pick([2, 3, 4, 5, 8, 10]), amount = d * randomInt(2, 12);
+    let n = randomInt(1, d - 1);
+    while (d % n === 0 && n > 1 || (d % 2 === 0 && n % 2 === 0)) n = randomInt(1, d - 1);  // keep 3/4, not 6/8
+    return { text: `${n}/${d} of ${amount}`, answer: n * amount / d };
+  }
+  function bidmas() {
+    const a = randomInt(2, 12), b = randomInt(2, 9), c = randomInt(2, 9);
+    return pick([
+      { text: `${a} + ${b} × ${c}`, answer: a + b * c },
+      { text: `(${a} + ${b}) × ${c}`, answer: (a + b) * c },
+      { text: `${a} × ${b} − ${c}`, answer: a * b - c }
+    ]);
+  }
+  function equations() {
+    const x = randomInt(-5, 12), a = randomInt(2, 9), b = randomInt(1, 20);
+    return { text: `${a}x + ${b} = ${minus(a * x + b)}<br><small>x = ?</small>`, answer: x, ask: false };
+  }
+
+  // ---- Year 7 to 11 (GCSE) extra makers ----
+  function timesTables() {
+    const a = randomInt(2, 12), b = randomInt(2, 12);
+    return { text: `${a} × ${b}`, answer: a * b };
+  }
+  function addSubtract() {
+    let a = randomInt(10, 99), b = randomInt(10, 99);
+    if (Math.random() < 0.5) return { text: `${a} + ${b}`, answer: a + b };
+    if (b > a) [a, b] = [b, a];                  // keep answers positive
+    return { text: `${a} − ${b}`, answer: a - b };
+  }
+  function divide() {
+    const a = randomInt(2, 12), b = randomInt(2, 12);
+    return { text: `${a * b} ÷ ${b}`, answer: a };  // built from a times table
+  }
+  function simplePercent() {
+    const p = pick([10, 50]), amount = randomInt(1, 20) * 10;
+    return { text: `${p}% of ${amount}`, answer: p * amount / 100 };
+  }
+  function smallSquares() {
+    const n = randomInt(1, 10);
+    return { text: `${n}<sup>2</sup>`, answer: n * n };
+  }
+  function oneStep() {
+    const x = randomInt(1, 12);
+    if (Math.random() < 0.5) { const b = randomInt(1, 20); return { text: `x + ${b} = ${x + b}<br><small>x = ?</small>`, answer: x, ask: false }; }
+    const a = randomInt(2, 9);
+    return { text: `${a}x = ${a * x}<br><small>x = ?</small>`, answer: x, ask: false };
+  }
+  function substitution() {
+    const a = randomInt(1, 6), b = randomInt(1, 6), p = randomInt(2, 5), q = randomInt(2, 5);
+    return pick([
+      { text: `a = ${a}, b = ${b}<br><small>${p}a + ${q}b = ?</small>`, answer: p * a + q * b, ask: false },
+      { text: `a = ${a}, b = ${b}<br><small>a<sup>2</sup> + b = ?</small>`, answer: a * a + b, ask: false },
+      { text: `a = ${a}, b = ${b}<br><small>ab − a = ?</small>`, answer: a * b - a, ask: false }
+    ]);
+  }
+  function angles() {
+    const a = randomInt(30, 80), b = randomInt(20, 80);
+    return pick([
+      { text: `Triangle: ${a}°, ${b}°<br><small>third angle = ?</small>`, answer: 180 - a - b, ask: false },
+      { text: `Straight line: ${a + b}°<br><small>other angle = ?</small>`, answer: 180 - a - b, ask: false }
+    ]);
+  }
+  function indexLaws() {
+    const m = randomInt(3, 9), n = randomInt(2, m - 1);
+    return pick([
+      { text: `x<sup>${m}</sup> × x<sup>${n}</sup> = x<sup>?</sup>`, answer: m + n, ask: false },
+      { text: `x<sup>${m}</sup> ÷ x<sup>${n}</sup> = x<sup>?</sup>`, answer: m - n, ask: false },
+      { text: `(x<sup>${m}</sup>)<sup>${n}</sup> = x<sup>?</sup>`, answer: m * n, ask: false }
+    ]);
+  }
+  function percentChange() {
+    const amount = randomInt(1, 20) * 20, p = pick([10, 20, 25, 50]);
+    return pick([
+      { text: `Increase ${amount} by ${p}%`, answer: amount * (100 + p) / 100, ask: false },
+      { text: `Decrease ${amount} by ${p}%`, answer: amount * (100 - p) / 100, ask: false }
+    ]);
+  }
+  function nthTerm() {
+    const a = randomInt(1, 9), d = randomInt(2, 7), n = randomInt(10, 30);
+    const start = [0, 1, 2, 3].map(i => a + i * d).join(', ');
+    return { text: `${start}, …<br><small>${ordinal(n)} term = ?</small>`, answer: a + (n - 1) * d, ask: false };
+  }
+  function triangleArea() {
+    const b = randomInt(1, 10) * 2, h = randomInt(2, 12);
+    return { text: `Triangle: base ${b}, height ${h}<br><small>area = ?</small>`, answer: b * h / 2, ask: false };
+  }
+  function pythagoras() {
+    const [a, b, c] = pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20],[7,24,25],[20,21,29]]);
+    return pick([
+      { text: `Right-angled triangle: sides ${a} and ${b}<br><small>hypotenuse = ?</small>`, answer: c, ask: false },
+      { text: `Right-angled triangle: hypotenuse ${c}, side ${a}<br><small>other side = ?</small>`, answer: b, ask: false }
+    ]);
+  }
+  function simultaneous() {
+    const x = randomInt(1, 10), y = randomInt(1, 10);
+    const ask = pick(['x', 'y']);
+    return { text: `x + y = ${x + y}, x − y = ${minus(x - y)}<br><small>${ask} = ?</small>`, answer: ask === 'x' ? x : y, ask: false };
+  }
+  function quadratics() {
+    const p = randomInt(1, 9);
+    let q = randomInt(1, 9);
+    while (q === p) q = randomInt(1, 9);
+    // (x − p)(x − q) = x² − (p + q)x + pq
+    return { text: `x<sup>2</sup> − ${p + q}x + ${p * q} = 0<br><small>larger solution x = ?</small>`, answer: Math.max(p, q), ask: false };
+  }
+  function reversePercent() {
+    const original = randomInt(1, 20) * 20, p = pick([10, 20, 25, 50]);
+    return { text: `After a ${p}% increase it costs £${original * (100 + p) / 100}<br><small>original price = £?</small>`, answer: original, ask: false };
+  }
+
+  // ---- A level ----
+  function logs() {
+    const base = pick([2, 3, 5, 10]);
+    const k = randomInt(1, { 2: 7, 3: 4, 5: 3, 10: 4 }[base]);
+    return { text: `log<sub>${base}</sub> ${base ** k}`, answer: k };
+  }
+  function fractionalIndices() {
+    // [number, root, whole-number root]: e.g. the cube root of 27 is 3
+    const [n, r, base] = pick([[4,2,2],[9,2,3],[16,2,4],[25,2,5],[36,2,6],[49,2,7],[64,2,8],[81,2,9],
+                               [8,3,2],[27,3,3],[64,3,4],[125,3,5],[16,4,2],[81,4,3],[32,5,2]]);
+    let p = randomInt(1, 3);
+    while (base ** p > 1000) p--;                // keep answers a sensible size
+    if (p === 2 && r % 2 === 0) p = 1;           // 16^(2/4) should be written 16^(1/2)
+    return { text: `${n}<sup>${p}/${r}</sup>`, answer: base ** p };
+  }
+  function differentiate() {
+    const a = randomInt(1, 5), n = randomInt(2, 4), k = randomInt(1, 3);
+    return { text: `y = ${term(a, n)}<br><small>dy/dx at x = ${k}</small>`, answer: a * n * k ** (n - 1), ask: false };
+  }
+  function integrate() {
+    // ∫ from 0 to k of (n+1)c·xⁿ dx = c·kⁿ⁺¹
+    const n = randomInt(1, 3), c = randomInt(1, 3), k = randomInt(1, 3);
+    return { text: `∫<sub>0</sub><sup>${k}</sup> ${term((n + 1) * c, n)} dx`, answer: c * k ** (n + 1) };
+  }
+  function choose() {
+    const n = randomInt(4, 10), r = randomInt(1, 3);
+    let answer = 1;
+    for (let i = 0; i < r; i++) answer = answer * (n - i) / (i + 1);
+    return { text: `<sup>${n}</sup>C<sub>${r}</sub>`, answer };
+  }
+  function sequences() {
+    const a = randomInt(1, 10), d = randomInt(-3, 6) || 2, n = randomInt(5, 20);
+    return { text: `a = ${a}, d = ${minus(d)}<br><small>u<sub>${n}</sub> = ?</small>`, answer: a + (n - 1) * d, ask: false };
+  }
+  function sumToInfinity() {
+    const a = randomInt(1, 20) * 2;
+    return { text: `a = ${a}, r = ½<br><small>S<sub>∞</sub> = ?</small>`, answer: 2 * a, ask: false };
+  }
+  function composite() {
+    const a = randomInt(2, 5), b = randomInt(1, 9), k = randomInt(-4, 4);
+    return { text: `f(x) = ${a}x + ${b}, g(x) = x<sup>2</sup><br><small>fg(${minus(k)}) = ?</small>`, answer: a * k * k + b, ask: false };
+  }
+
+  function sigma() {
+    const n = randomInt(5, 20);
+    return { text: `<span class="sum">Σ<sup>${n}</sup><sub>r=1</sub></span> r`, answer: n * (n + 1) / 2 };
+  }
+  function chainRule() {
+    // y = (ax + b)ⁿ, so dy/dx = n·a·(ax + b)ⁿ⁻¹; at x = 0 that's n·a·bⁿ⁻¹
+    const a = randomInt(1, 4), b = randomInt(1, 3), n = randomInt(2, 4);
+    return { text: `y = (${a === 1 ? '' : a}x + ${b})<sup>${n}</sup><br><small>dy/dx at x = 0</small>`, answer: n * a * b ** (n - 1), ask: false };
+  }
+  function lnAndE() {
+    const k = randomInt(2, 12);
+    return pick([
+      { text: `e<sup>ln ${k}</sup>`, answer: k },
+      { text: `ln(e<sup>${k}</sup>)`, answer: k },
+      { text: `e<sup>2 ln ${Math.min(k, 9)}</sup>`, answer: Math.min(k, 9) ** 2 }
+    ]);
+  }
+
+  /* =========================================================
+     3. SECTIONS on the home screen. Each one lists the question
+        makers it uses. Add a maker to a list, or a new section,
+        and the home screen updates itself.
+     ========================================================= */
+  // A section with `children` is a folder: clicking it opens its own list.
+  const GCSE_YEARS = [
+    { id: 'y7', name: 'Year 7', sign: '7',
+      about: 'Times tables, adding and taking away, dividing, fractions, 10% and 50%, squares',
+      makers: [timesTables, addSubtract, divide, fractionOf, simplePercent, smallSquares] },
+    { id: 'y8', name: 'Year 8', sign: '8',
+      about: 'Negatives, powers, roots, percentages, BIDMAS, one-step equations',
+      makers: [negatives, powers, roots, percentages, bidmas, oneStep] },
+    { id: 'y9', name: 'Year 9', sign: '9',
+      about: 'Negatives, percentages, fractions, equations, substitution, angles, BIDMAS',
+      makers: [negatives, percentages, fractionOf, equations, substitution, angles, bidmas] },
+    { id: 'y10', name: 'Year 10', sign: '10',
+      about: 'Equations, index laws, percentage change, nth term, area, substitution',
+      makers: [equations, indexLaws, percentChange, nthTerm, triangleArea, substitution, roots] },
+    { id: 'y11', name: 'Year 11', sign: '11',
+      about: 'Pythagoras, simultaneous equations, quadratics, reverse percentages, indices',
+      makers: [pythagoras, simultaneous, quadratics, reversePercent, indexLaws, fractionalIndices, nthTerm] }
+  ];
+
+  const SECTIONS = [
+    { id: 'gcse', name: 'GCSE maths', sign: 'x²',
+      about: 'Year 7 to Year 11, each year on its own', children: GCSE_YEARS },
+    { id: 'as', name: 'AS level maths', sign: 'dy',
+      about: 'Logs, fractional indices, differentiation, integration, nCr',
+      makers: [logs, fractionalIndices, differentiate, integrate, choose] },
+    { id: 'alevel', name: 'A level maths', sign: '∫',
+      about: 'Sequences, sum to infinity, sigma, functions, chain rule, ln and e',
+      makers: [sequences, sumToInfinity, sigma, composite, chainRule, lnAndE] }
+  ];
+
+  // Picks a random question maker from the section and runs it.
+  function makeQuestion(section = state.section) {
+    return pick(section.makers)();
+  }
+
+  /* =========================================================
+     4. GAME STATE: everything that changes while you play
+     ========================================================= */
+  const state = {
+    score: 0,
+    wrong: 0,
+    answer: null,     // correct answer to the current question
+    endsAt: 0,        // timestamp (ms) when the round finishes
+    timerId: null,
+    section: SECTIONS[0],  // the section being played
+    menu: null,            // the folder being shown (null = top list)
+    best: {}               // best score per section, e.g. { gcse: 14, alevel: 9 }
+  };
+
+  /* =========================================================
+     5. PAGE ELEMENTS
+     ========================================================= */
+  const $ = id => document.getElementById(id);
+  const screens = {
+    home: $('homeScreen'), quiz: $('quizScreen'), papers: $('papersScreen'),
+    game: $('gameScreen'), end: $('endScreen')
+  };
+  const bar = $('bar');
+  const RING = 2 * Math.PI * 52;             // circumference of the timer circle
+  bar.style.strokeDasharray = RING;
+
+  function show(name) {
+    for (const key in screens) screens[key].hidden = key !== name;
+  }
+
+  // Builds one button per section. Text comes from our own SECTIONS list,
+  // so it's safe to put straight into HTML.
+  // Shows the top list, or a folder's list (e.g. the years inside GCSE).
+  function renderQuizMenu() {
+    const list = state.menu ? state.menu.children : SECTIONS;
+    $('quizTitle').textContent = state.menu ? state.menu.name : 'One minute quiz';
+    // Inside a folder (like GCSE) show 2 per row; the top list stays 1 per row.
+    $('sections').classList.toggle('two', !!state.menu);
+    $('sections').classList.toggle('list', !state.menu);
+    $('sections').innerHTML = list.map(s => `
+      <button data-id="${s.id}">
+        <span class="sign">${s.sign}</span>
+        <span>${s.name}</span>
+        <small>${s.about}</small>
+        <small>${s.children ? s.children.length + ' levels inside' :
+                 state.best[s.id] ? 'Best: ' + state.best[s.id] : 'Not played yet'}</small>
+      </button>`).join('');
+  }
+
+  function goHome() {
+    state.menu = null;
+    show('home');
+  }
+
+  // Back from the quiz list: out of a folder first, then to home.
+  function quizBack() {
+    if (state.menu) { state.menu = null; renderQuizMenu(); }
+    else goHome();
+  }
+
+  // Back to the list of quiz levels (stops the clock if a round is running).
+  function goQuiz() {
+    clearInterval(state.timerId);
+    renderQuizMenu();
+    show('quiz');
+  }
+
+  /* =========================================================
+     6. GAME FLOW: home → start → next question → check → … → end
+     ========================================================= */
+  function pickSection(e) {
+    const btn = e.target.closest('button[data-id]');  // which button was clicked?
+    if (!btn) return;
+    const list = state.menu ? state.menu.children : SECTIONS;
+    const section = list.find(s => s.id === btn.dataset.id);
+    if (section.children) {               // a folder: open it instead of playing
+      state.menu = section;
+      renderQuizMenu();
+      return;
+    }
+    state.section = section;
+    startGame();
+  }
+
+  function startGame() {
+    $('sectionName').textContent = state.section.name;
+    state.score = 0;
+    state.wrong = 0;
+    state.endsAt = Date.now() + SETTINGS.seconds * 1000;
+    updateStats();
+    show('game');
+    nextQuestion();
+    tick();
+    state.timerId = setInterval(tick, 100);  // check the clock 10 times a second
+  }
+
+  function nextQuestion() {
+    const q = makeQuestion();
+    state.answer = q.answer;
+    // innerHTML (not textContent) so <sup> powers show. Safe here because
+    // the text only ever comes from our own question makers.
+    $('question').innerHTML = q.ask === false ? q.text : q.text + ' = ?';
+    $('answer').value = '';
+    $('answer').focus();
+  }
+
+  function checkAnswer(e) {
+    e.preventDefault();                       // stop the form reloading the page
+    const input = $('answer');
+    if (input.value === '') return;
+    const correct = Number(input.value) === state.answer;
+    if (correct) state.score++; else state.wrong++;
+    flash(correct ? 'right' : 'wrong');
+    updateStats();
+    nextQuestion();
+  }
+
+  // Runs on every keystroke. If what's typed so far is already the right
+  // answer, count it and move on, so you only need Enter for wrong answers.
+  function autoCheck() {
+    const input = $('answer');
+    if (input.value !== '' && Number(input.value) === state.answer) {
+      state.score++;
+      flash('right');
+      updateStats();
+      nextQuestion();
+    }
+  }
+
+  function skip() {
+    nextQuestion();
+  }
+
+  // We work out time left from a fixed end time instead of counting down
+  // by 1 each second: setInterval can drift, the clock can't.
+  function tick() {
+    const msLeft = Math.max(0, state.endsAt - Date.now());
+    $('time').textContent = Math.ceil(msLeft / 1000);
+    bar.style.strokeDashoffset = RING * (1 - msLeft / (SETTINGS.seconds * 1000));
+    if (msLeft === 0) endGame();
+  }
+
+  function endGame() {
+    clearInterval(state.timerId);
+    const id = state.section.id;
+    const isBest = state.score > (state.best[id] || 0);
+    if (isBest) { state.best[id] = state.score; saveBest(); }
+    $('finalScore').textContent = `${state.score} correct`;
+    $('endDetail').textContent =
+      `${state.wrong} wrong · ` + (isBest ? 'New best score!' : `Best: ${state.best[id]}`);
+    show('end');
+    $('againBtn').focus();
+  }
+
+  /* =========================================================
+     7. SMALL HELPERS
+     ========================================================= */
+  function updateStats() {
+    $('score').textContent = state.score;
+    $('wrong').textContent = state.wrong;
+  }
+
+  function flash(cls) {
+    const q = $('question');
+    q.classList.remove('right', 'wrong');
+    void q.offsetWidth;                        // restart the CSS animation
+    q.classList.add(cls);
+  }
+
+  // Best score is kept in this browser only. try/catch because storage can be blocked.
+  // Scores are stored as JSON text, e.g. '{"add":14,"times":9}'.
+  function loadBest() {
+    try {
+      const best = JSON.parse(localStorage.getItem('mathsMinuteBests')) || {};
+      return best;
+    } catch { return {}; }
+  }
+  function saveBest() {
+    try { localStorage.setItem('mathsMinuteBests', JSON.stringify(state.best)); } catch {}
+  }
+
+  /* =========================================================
+     8. WIRE IT UP
+     ========================================================= */
+  function boot(saved = {}) {
+    state.best = loadBest();
+    // Merge in scores kept across a page update, keeping the higher of each.
+    if (saved.best && typeof saved.best === 'object') {
+      for (const id in saved.best) state.best[id] = Math.max(state.best[id] || 0, saved.best[id]);
+    }
+    renderQuizMenu();
+    show('home');
+    $('quizBtn').addEventListener('click', goQuiz);
+    $('quizBackBtn').addEventListener('click', quizBack);
+    $('papersBtn').addEventListener('click', () => show('papers'));
+    document.querySelectorAll('.backBtn').forEach(b => b.addEventListener('click', goHome));
+    // One listener on the grid handles every section button ("event delegation").
+    $('sections').addEventListener('click', pickSection);
+    $('againBtn').addEventListener('click', startGame);
+    $('levelsBtn').addEventListener('click', goQuiz);
+    $('quitBtn').addEventListener('click', goQuiz);
+    $('skipBtn').addEventListener('click', skip);
+    $('answerForm').addEventListener('submit', checkAnswer);
+    $('answer').addEventListener('input', autoCheck);
+  }
+
+  // Keeps the best score if the page is updated while open (artifact host feature).
+  window.claude?.hot?.snapshot(() => ({ best: state.best }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+
+  // Exposed only so the question maker can be tested from the console.
+  window.makeQuestion = makeQuestion;
+}
+</script>
+</body>
+</html>
