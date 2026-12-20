@@ -4,72 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths practice</title>
-<meta name="claude:search" content="A maths practice site with a one-minute quiz and a past papers section. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Bright yellow arcade-style card with a big countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
+<meta name="claude:search" content="A maths practice site with a one-minute quiz and a past papers section. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* ---------- Theme colours (light / dark) ---------- */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffd23f,#1d1a3a);
-  --card:light-dark(#fffaf0,#2a2652);
-  --ink:light-dark(#1d1a3a,#fff6dc);
-  --soft:light-dark(#6b6688,#b9b4d9);
-  --accent:light-dark(#ff4f5a,#ff6b74);
-  --good:#1f9e6e;
-  --ring:light-dark(#efe6cf,#3b3670);
+  --bg:light-dark(#e7e4df,#171513);
+  --card:light-dark(#ffffff,#221f1c);
+  --ink:light-dark(#141414,#f1eee9);
+  --soft:light-dark(#5f5b55,#aaa49b);
+  --line:light-dark(#d4d0c9,#3a3632);
+  --accent:light-dark(#c8371e,#e5583e);
+  --good:#2e7d4f;
+  --ring:light-dark(#ece9e4,#2f2b27);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
-  font:17px/1.5 Fredoka,system-ui,sans-serif;display:grid;place-items:center;padding:16px;overflow-x:clip}
+  font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:16px;overflow-x:clip}
 
-main{width:100%;max-width:520px;background:var(--card);border-radius:28px;padding:28px 24px;
-  box-shadow:0 10px 0 var(--ink);border:3px solid var(--ink);text-align:center}
-h1{margin:0 0 4px;font-size:40px;line-height:1.05;font-weight:700}
-p{margin:0 0 18px;color:var(--soft)}
+main{width:100%;max-width:560px;background:var(--card);border-radius:6px;padding:32px 28px;
+  border:1px solid var(--line);border-top:4px solid var(--accent);text-align:center}
+h1{margin:0 0 4px;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
+p{margin:0 0 20px;color:var(--soft)}
 
 /* Countdown ring: an SVG circle whose dash length shrinks as time runs out */
 .timer{position:relative;width:180px;height:180px;margin:8px auto 16px}
 .timer svg{width:100%;height:100%;transform:rotate(-90deg)}
-.timer circle{fill:none;stroke-width:14}
+.timer circle{fill:none;stroke-width:8}
 #track{stroke:var(--ring)}
-#bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
-#time{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:700}
+#bar{stroke:var(--accent);transition:stroke-dashoffset .2s linear}
+#time{position:absolute;inset:0;display:grid;place-items:center;font-size:48px;font-weight:700;font-variant-numeric:tabular-nums}
 
 #question,.big{font-size:clamp(28px,7vw,44px);line-height:1.25;font-weight:700;margin:0 0 12px;min-height:1.25em}
 #question small{font-size:.6em;color:var(--soft)}
-.stats{display:flex;justify-content:center;gap:24px;margin-bottom:16px;font-size:18px}
-.stats b{font-size:26px}
+.stats{display:flex;justify-content:center;gap:32px;margin-bottom:20px;font-size:15px;color:var(--soft)}
+.stats b{font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
 
-input{font:inherit;font-size:32px;width:100%;max-width:260px;text-align:center;padding:10px;
-  border:3px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink)}
-input:focus-visible,button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
-button{font:inherit;font-weight:600;font-size:20px;min-height:48px;padding:10px 28px;margin:6px;
-  border:3px solid var(--ink);border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;
-  box-shadow:0 4px 0 var(--ink)}
-button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+input{font:inherit;font-size:28px;width:100%;max-width:240px;text-align:center;padding:8px;
+  border:1px solid var(--ink);border-radius:4px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:500;font-size:16px;min-height:44px;padding:10px 24px;margin:6px;
+  border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--card);cursor:pointer}
+button:hover{background:var(--accent);border-color:var(--accent)}
 button.plain{background:var(--card);color:var(--ink)}
+button.plain:hover{background:var(--bg);color:var(--ink);border-color:var(--ink)}
 
 /* Flash feedback after each answer */
 .right{animation:pop .25s}
 .wrong{animation:shake .3s}
-@keyframes pop{50%{transform:scale(1.12);color:var(--good)}}
-@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pop{50%{color:var(--good)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Home screen: grid of section buttons */
 .sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:8px}
-.sections button{margin:0;padding:14px;display:grid;align-content:start;gap:2px;text-align:left;background:var(--card);color:var(--ink)}
-.sections button:hover{background:var(--bg)}
-.sections .sign{font-size:34px;line-height:1;color:var(--accent)}
-.sections small{color:var(--soft);font-weight:400;font-size:15px}
-h2{margin:12px 0 4px;font-size:28px;line-height:1.1}
+.sections button{margin:0;padding:16px;display:grid;align-content:start;gap:2px;text-align:left;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--ink)}
+.sections button:hover{background:var(--bg);color:var(--ink);border-color:var(--line);border-left-color:var(--accent)}
+.sections .sign{font-size:22px;line-height:1.2;font-weight:700;color:var(--accent)}
+.sections button>span:nth-child(2){font-weight:700;font-size:17px}
+.sections small{color:var(--soft);font-weight:400;font-size:14px}
+h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .sections.list{grid-template-columns:1fr}
 .sections.two{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 2 per row inside a folder */
 .backBtn,#quizBackBtn{margin-top:14px}
-#sectionName{margin:0;font-weight:600;color:var(--accent)}
+#sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--accent)}
 
 [hidden]{display:none!important}
 </style>
@@ -84,7 +87,7 @@ h2{margin:12px 0 4px;font-size:28px;line-height:1.1}
     <div class="sections">
       <button id="quizBtn"><span class="sign">1:00</span><span>One minute quiz</span>
         <small>Quick questions from Year 7 to A level</small></button>
-      <button id="papersBtn"><span class="sign">✎</span><span>Past papers</span>
+      <button id="papersBtn"><span class="sign">PP</span><span>Past papers</span>
         <small>Full exam papers</small></button>
     </div>
   </section>
