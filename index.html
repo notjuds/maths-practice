@@ -72,7 +72,7 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .sections.list{grid-template-columns:1fr}
 .sections.two{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 2 per row inside a folder */
 .backBtn,#quizBackBtn{margin-top:14px}
-#sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--accent)}
+#sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
 /* ---------- Accounts and leaderboards ---------- */
 .userbar{display:flex;justify-content:flex-end;margin:-16px -8px 4px}
@@ -549,7 +549,6 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     $('sections').classList.toggle('list', !state.menu);
     $('sections').innerHTML = list.map(s => `
       <button data-id="${s.id}">
-        <span class="sign">${s.sign}</span>
         <span>${s.name}</span>
         <small>${s.about}</small>
         <small>${s.children ? s.children.length + ' levels inside' :
