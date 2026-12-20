@@ -66,7 +66,7 @@ button.plain:hover{background:var(--bg);color:var(--ink);border-color:var(--ink)
   background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--ink)}
 .sections button:hover{background:var(--bg);color:var(--ink);border-color:var(--line);border-left-color:var(--accent)}
 .sections .sign{font-size:22px;line-height:1.2;font-weight:700;color:var(--accent)}
-.sections button>span:nth-child(2){font-weight:700;font-size:17px}
+.sections button>span:not(.sign){font-weight:700;font-size:17px}
 .sections small{color:var(--soft);font-weight:400;font-size:14px}
 h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .sections.list{grid-template-columns:1fr}
@@ -85,9 +85,9 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
   <section id="homeScreen">
     <p>Choose what you want to practise.</p>
     <div class="sections">
-      <button id="quizBtn"><span class="sign">1:00</span><span>One minute quiz</span>
+      <button id="quizBtn"><span>One minute quiz</span>
         <small>Quick questions from Year 7 to A level</small></button>
-      <button id="papersBtn"><span class="sign">PP</span><span>Past papers</span>
+      <button id="papersBtn"><span>Past papers</span>
         <small>Full exam papers</small></button>
     </div>
   </section>
