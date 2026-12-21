@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths practice</title>
-<meta name="claude:search" content="A maths practice site with a one-minute quiz and a past papers section. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
+<meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and worldwide and private-group leaderboards for Year 7 to 11. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -74,21 +74,62 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .backBtn,#quizBackBtn{margin-top:14px}
 #sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
+/* ---------- Accounts and leaderboards ---------- */
+.userbar{display:flex;justify-content:flex-end;margin:-16px -8px 4px}
+button.link{background:none;border:0;color:var(--soft);min-height:36px;padding:4px 8px;margin:0;font-size:14px;text-decoration:underline}
+button.link:hover{background:none;color:var(--accent)}
+.form{display:grid;gap:14px;text-align:left;margin:0 auto 8px;max-width:380px}
+.form label{display:grid;gap:4px;font-weight:500;font-size:15px}
+.form label small{color:var(--soft);font-weight:400}
+.form input,.form select,.boardBar select{font:inherit;font-size:16px;max-width:none;width:100%;text-align:left;padding:10px;
+  border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+.form button[type=submit]{margin:4px 0 0}
+.tabs{display:flex;justify-content:center;gap:0;margin:16px 0 18px}
+.tabs button{margin:0;border-radius:0}
+.tabs button.on{background:var(--ink);color:var(--card)}
+#rules{list-style:none;margin:-4px 0 0;padding:0;font-size:14px;color:var(--soft)}
+#rules li.ok{color:var(--good)}
+#rules li::before{content:"○ "}
+#rules li.ok::before{content:"✓ "}
+.msg{min-height:1.5em;margin:0;font-size:15px}
+.msg.err{color:var(--accent)}
+.msg.good{color:var(--good)}
+.levelTabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}
+.levelTabs button{margin:0;padding:8px 14px;min-height:40px}
+.boardBar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:12px;font-size:15px}
+.boardBar select{width:auto;flex:1;max-width:260px;padding:8px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:15px;margin-bottom:8px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--soft);font-size:13px}
+td:first-child,th:first-child{width:3em;color:var(--soft)}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+tr.me td{background:var(--bg)}
+details{text-align:left;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+.group{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0;display:grid;gap:6px}
+.group b{font-size:16px}
+.group input{font:inherit;font-size:14px;width:100%;max-width:none;text-align:left;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.group div{display:flex;gap:6px;flex-wrap:wrap}
+.group button{margin:0;min-height:36px;padding:6px 12px;font-size:14px}
+
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+  <div class="userbar"><button class="link" id="userBtn">Sign in</button></div>
   <h1>Maths practice</h1>
 
   <!-- Screen 1: home. Choose a part of the site -->
   <section id="homeScreen">
     <p>Choose what you want to practise.</p>
-    <div class="sections">
+    <div class="sections list">
       <button id="quizBtn"><span>One minute quiz</span>
         <small>Quick questions from Year 7 to A level</small></button>
       <button id="papersBtn"><span>Past papers</span>
         <small>Full exam papers</small></button>
+      <button id="boardsBtn"><span>Leaderboards</span>
+        <small>Year 7 to Year 11, worldwide and in private groups</small></button>
     </div>
   </section>
 
@@ -105,6 +146,58 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
     <h2>Past papers</h2>
     <p>Past papers are coming soon.</p>
     <div id="papersList"></div>
+    <button class="plain backBtn">Back</button>
+  </section>
+
+  <!-- Screen: sign in / create account (run by online.js) -->
+  <section id="accountScreen" hidden>
+    <div id="signedOut">
+      <div class="tabs">
+        <button class="plain on" id="tabIn" type="button">Sign in</button>
+        <button class="plain" id="tabUp" type="button">Create account</button>
+      </div>
+      <form class="form" id="accountForm" novalidate>
+        <label id="nameRow" hidden>Display name <small>Shown on leaderboards, 3 to 20 characters. Don't use your full name.</small>
+          <input id="displayName" maxlength="20" autocomplete="nickname"></label>
+        <label>Email <input id="email" type="email" autocomplete="email"></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+        <ul id="rules" hidden></ul>
+        <p class="msg" id="accountMsg" role="status"></p>
+        <button type="submit" id="accountSubmit">Sign in</button>
+      </form>
+    </div>
+    <div id="signedIn" hidden>
+      <h2>Your account</h2>
+      <p id="whoAmI"></p>
+      <button id="signOutBtn" class="plain">Sign out</button>
+    </div>
+    <button class="plain backBtn">Back</button>
+  </section>
+
+  <!-- Screen: leaderboards (run by online.js) -->
+  <section id="boardsScreen" hidden>
+    <h2>Leaderboards</h2>
+    <p>Each player's best one minute score.</p>
+    <div class="levelTabs" id="levelTabs"></div>
+    <div class="boardBar">
+      <label for="boardSelect">Board</label>
+      <select id="boardSelect"><option value="">Worldwide</option></select>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Player</th><th>Best</th></tr></thead>
+      <tbody id="boardRows"></tbody>
+    </table>
+    <p class="msg" id="boardMsg" role="status"></p>
+    <details id="groupBox">
+      <summary>Private groups</summary>
+      <p>Make a group, then send its invite link to friends or your class. Only members see the group's leaderboard.</p>
+      <form class="form" id="groupForm">
+        <label>New group name <input id="groupName" maxlength="40" placeholder="e.g. Class 10B"></label>
+        <button type="submit">Create group</button>
+      </form>
+      <p class="msg" id="groupMsg" role="status"></p>
+      <div id="groupList"></div>
+    </details>
     <button class="plain backBtn">Back</button>
   </section>
 
@@ -133,6 +226,7 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
   <section id="endScreen" hidden>
     <p>Time's up!</p>
     <div id="finalScore" class="big"></div>
+    <p class="msg" id="saveMsg" role="status"></p>
     <p id="endDetail"></p>
     <button id="againBtn">Play again</button>
     <button id="levelsBtn" class="plain">Change level</button>
@@ -433,6 +527,7 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
   const $ = id => document.getElementById(id);
   const screens = {
     home: $('homeScreen'), quiz: $('quizScreen'), papers: $('papersScreen'),
+    account: $('accountScreen'), boards: $('boardsScreen'),
     game: $('gameScreen'), end: $('endScreen')
   };
   const bar = $('bar');
@@ -564,6 +659,8 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
       `${state.wrong} wrong · ` + (isBest ? 'New best score!' : `Best: ${state.best[id]}`);
     show('end');
     $('againBtn').focus();
+    // Tell online.js a round finished, so it can save the score to the leaderboard.
+    document.dispatchEvent(new CustomEvent('round-finished', { detail: { level: id, score: state.score } }));
   }
 
   /* =========================================================
@@ -622,9 +719,16 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
   window.claude?.hot?.snapshot(() => ({ best: state.best }));
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 
+  // Shared with online.js, which adds the account and leaderboard screens.
+  window.showScreen = show;
+  window.goHome = goHome;
+
   // Exposed only so the question maker can be tested from the console.
   window.makeQuestion = makeQuestion;
 }
 </script>
+<!-- Online features: Supabase library (pinned version), then our own code -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="online.js"></script>
 </body>
 </html>
