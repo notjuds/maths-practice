@@ -8,8 +8,8 @@
      Supabase > Project Settings > API (or "Connect").
      The anon key is meant to be public: the database rules in
      supabase-setup.sql decide what it is allowed to do. */
-  const SUPABASE_URL = '';
-  const SUPABASE_KEY = '';
+  const SUPABASE_URL = 'https://igvoqwlouumlomaovpxn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_g8P9WXctlKCg9cXO90ACiw_0UZYeVuC';
 
   const SITE_URL = location.origin + location.pathname;   // e.g. https://you.github.io/maths-practice/
   const LEVELS = [['y7', 'Year 7'], ['y8', 'Year 8'], ['y9', 'Year 9'], ['y10', 'Year 10'], ['y11', 'Year 11']];
