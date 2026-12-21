@@ -46,7 +46,7 @@ p{margin:0 0 20px;color:var(--soft)}
 
 input{font:inherit;font-size:28px;width:100%;max-width:240px;text-align:center;padding:8px;
   border:1px solid var(--ink);border-radius:4px;background:var(--card);color:var(--ink)}
-input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button{font:inherit;font-weight:500;font-size:16px;min-height:44px;padding:10px 24px;margin:6px;
   border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--card);cursor:pointer}
 button:hover{background:var(--accent);border-color:var(--accent)}
@@ -62,12 +62,14 @@ button.plain:hover{background:var(--bg);color:var(--ink);border-color:var(--ink)
 
 /* Home screen: grid of section buttons */
 .sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:8px}
-.sections button{margin:0;padding:16px;display:grid;align-content:start;gap:2px;text-align:left;
+.sections button,.sections a{margin:0;padding:16px;display:grid;align-content:start;gap:2px;text-align:left;
   background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--ink)}
-.sections button:hover{background:var(--bg);color:var(--ink);border-color:var(--line);border-left-color:var(--accent)}
+.sections a{border-radius:4px;text-decoration:none}
+.sections button:hover,.sections a:hover{background:var(--bg);color:var(--ink);border-color:var(--line);border-left-color:var(--accent)}
 .sections .sign{font-size:22px;line-height:1.2;font-weight:700;color:var(--accent)}
-.sections button>span:not(.sign){font-weight:700;font-size:17px}
+.sections button>span:not(.sign),.sections a>span{font-weight:700;font-size:17px}
 .sections small{color:var(--soft);font-weight:400;font-size:14px}
+.note{margin:12px 0 0;font-size:14px}
 h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .sections.list{grid-template-columns:1fr}
 .sections.two{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 2 per row inside a folder */
@@ -127,7 +129,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       <button id="quizBtn"><span>One minute quiz</span>
         <small>Quick questions from Year 7 to A level</small></button>
       <button id="papersBtn"><span>Past papers</span>
-        <small>Full exam papers</small></button>
+        <small>AQA, Edexcel, OCR (A) and OCR (MEI)</small></button>
       <button id="boardsBtn"><span>Leaderboards</span>
         <small>Year 7 to Year 11, worldwide and in private groups</small></button>
     </div>
@@ -141,11 +143,14 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     <button class="plain" id="quizBackBtn">Back</button>
   </section>
 
-  <!-- Screen 3: past papers. Empty for now: papers get added here later -->
+  <!-- Screen 3: past papers. Filled in by renderPapers() from PAPERS.
+       Links only: the exam boards own the papers, so we never host the PDFs. -->
   <section id="papersScreen" hidden>
     <h2>Past papers</h2>
-    <p>Past papers are coming soon.</p>
-    <div id="papersList"></div>
+    <p>Pick an exam board. Each link opens the papers and mark schemes on the board's own website.</p>
+    <div class="levelTabs" id="paperBoards"></div>
+    <div class="sections list" id="papersList"></div>
+    <p class="note" id="papersNote"></p>
     <button class="plain backBtn">Back</button>
   </section>
 
@@ -522,6 +527,32 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   };
 
   /* =========================================================
+     PAST PAPERS: links to each exam board's own page.
+     To add a level, add a line to that board's "levels".
+     ========================================================= */
+  const PAPERS = [
+    { id: 'aqa', name: 'AQA', levels: [
+      { name: 'GCSE maths', code: '8300', url: 'https://www.aqa.org.uk/subjects/mathematics/gcse/mathematics-8300/assessment-resources' },
+      { name: 'AS level maths', code: '7356', url: 'https://www.aqa.org.uk/subjects/mathematics/as-level/mathematics-7356/assessment-resources' },
+      { name: 'A level maths', code: '7357', url: 'https://www.aqa.org.uk/subjects/mathematics/a-level/mathematics-7357/assessment-resources' }
+    ] },
+    // The Edexcel links fill in the level and subject on Pearson's search page.
+    { id: 'edexcel', name: 'Edexcel', note: 'On the Edexcel page, pick an exam series (such as June 2019) to see its papers.', levels: [
+      { name: 'GCSE maths', code: '1MA1', url: 'https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html?Qualification-Family=GCSE&Qualification-Subject=Mathematics+%289-1%29+from+2015&Status=Pearson-UK%3AStatus%2FLive&Specification-Code=Pearson-UK%3ASpecification-Code%2Fgcse15-maths' },
+      { name: 'AS and A level maths', code: '8MA0 (AS) and 9MA0 (A level)', url: 'https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html?Qualification-Family=A-Level&Qualification-Subject=Mathematics+%282017%29&Status=Pearson-UK%3AStatus%2FLive&Specification-Code=Pearson-UK%3ASpecification-Code%2Fmaths-2017-as-al' }
+    ] },
+    { id: 'ocr-a', name: 'OCR (A)', note: 'OCR has one GCSE maths course, so its papers are listed here.', levels: [
+      { name: 'GCSE maths', code: 'J560', url: 'https://www.ocr.org.uk/qualifications/gcse/mathematics-j560-from-2015/assessment/' },
+      { name: 'AS level maths', code: 'H230', url: 'https://www.ocr.org.uk/qualifications/as-and-a-level/mathematics-a-h230-h240-from-2017/assessment/#specification-tab-2' },
+      { name: 'A level maths', code: 'H240', url: 'https://www.ocr.org.uk/qualifications/as-and-a-level/mathematics-a-h230-h240-from-2017/assessment/#specification-tab-1' }
+    ] },
+    { id: 'ocr-mei', name: 'OCR (MEI)', note: 'MEI is AS and A level only. For OCR GCSE papers, see OCR (A).', levels: [
+      { name: 'AS level maths', code: 'H630', url: 'https://www.ocr.org.uk/qualifications/as-and-a-level/mathematics-b-mei-h630-h640-from-2017/assessment/#specification-tab-2' },
+      { name: 'A level maths', code: 'H640', url: 'https://www.ocr.org.uk/qualifications/as-and-a-level/mathematics-b-mei-h630-h640-from-2017/assessment/#specification-tab-1' }
+    ] }
+  ];
+
+  /* =========================================================
      5. PAGE ELEMENTS
      ========================================================= */
   const $ = id => document.getElementById(id);
@@ -554,6 +585,21 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
         <small>${s.children ? s.children.length + ' levels inside' :
                  state.best[s.id] ? 'Best: ' + state.best[s.id] : 'Not played yet'}</small>
       </button>`).join('');
+  }
+
+  // Draws the board tabs and the chosen board's links. Text comes from our own
+  // PAPERS list, so it's safe to put straight into HTML.
+  function renderPapers(boardId) {
+    const board = PAPERS.find(b => b.id === boardId);
+    $('paperBoards').innerHTML = PAPERS.map(b => `
+      <button class="${b === board ? '' : 'plain'}" data-board="${b.id}" aria-pressed="${b === board}">${b.name}</button>`).join('');
+    // target=_blank keeps our site open; noopener stops the new tab controlling it.
+    $('papersList').innerHTML = board.levels.map(l => `
+      <a href="${l.url.replaceAll('&', '&amp;')}" target="_blank" rel="noopener">
+        <span>${l.name}</span>
+        <small>Course code ${l.code}, opens in a new tab</small>
+      </a>`).join('');
+    $('papersNote').textContent = board.note || '';
   }
 
   function goHome() {
@@ -703,7 +749,12 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     show('home');
     $('quizBtn').addEventListener('click', goQuiz);
     $('quizBackBtn').addEventListener('click', quizBack);
+    renderPapers(PAPERS[0].id);
     $('papersBtn').addEventListener('click', () => show('papers'));
+    $('paperBoards').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-board]');
+      if (btn) renderPapers(btn.dataset.board);
+    });
     document.querySelectorAll('.backBtn').forEach(b => b.addEventListener('click', goHome));
     // One listener on the grid handles every section button ("event delegation").
     $('sections').addEventListener('click', pickSection);
