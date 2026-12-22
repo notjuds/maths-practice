@@ -384,9 +384,20 @@
   };
   const levelId = () => ps.level.id;   // 'as' or 'alevel'
 
-  /* ---------- 6. SCREENS: board → part → practice → summary ---------- */
-  function choiceButtons(list, key) {
-    return list.map(x => `<button data-${key}="${x.id}"><span>${x.name}</span><small>${x.about}</small></button>`).join('');
+  /* ---------- 6. RECORDS: longest session and most questions ----------
+     Kept in this browser for each level and part, e.g. "as-mech". */
+  const clock = secs => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  function loadRecords() {
+    try { return JSON.parse(localStorage.getItem('practiceRecords')) || {}; } catch { return {}; }
+  }
+  function saveRecords(all) {
+    try { localStorage.setItem('practiceRecords', JSON.stringify(all)); } catch {}
+  }
+  const recordKey = partId => `${levelId()}-${partId}`;
+
+  /* ---------- 7. SCREENS: board → part → practice → summary ---------- */
+  function choiceButtons(list, key, extra = () => '') {
+    return list.map(x => `<button data-${key}="${x.id}"><span>${x.name}</span><small>${x.about}</small>${extra(x)}</button>`).join('');
   }
 
   function startPractice(section) {
@@ -405,7 +416,16 @@
     ps.board = BOARDS.find(x => x.id === b.dataset.exam);
     try { localStorage.setItem('practiceBoard', ps.board.id); } catch {}
     $('partLevel').textContent = `${ps.level.name} · ${ps.board.name}`;
-    $('partList').innerHTML = choiceButtons(PARTS, 'part');
+    showParts();
+  }
+
+  // Part buttons show your records, so you can see what to beat.
+  function showParts() {
+    const records = loadRecords();
+    $('partList').innerHTML = choiceButtons(PARTS, 'part', p => {
+      const r = records[recordKey(p.id)];
+      return `<small>${r ? `Records: ${clock(r.time)} longest · ${r.done} questions most` : 'No records yet'}</small>`;
+    });
     showScreen('part');
   }
 
@@ -488,6 +508,18 @@
     $('sumTime').textContent = $('pTime').textContent;
     $('sumDone').textContent = ps.done;
     $('sumCorrect').textContent = `${ps.correct} (${pct}%)`;
+
+    // Compare with your records and save any new ones.
+    const secs = Math.floor((Date.now() - ps.startedAt) / 1000);
+    const all = loadRecords(), key = recordKey(ps.part.id);
+    const old = all[key] || { time: 0, done: 0 };
+    const newTime = secs > old.time, newDone = ps.done > old.done;
+    all[key] = { time: Math.max(secs, old.time), done: Math.max(ps.done, old.done) };
+    saveRecords(all);
+    $('recTime').textContent = clock(all[key].time) + (newTime ? ' · New record!' : '');
+    $('recDone').textContent = all[key].done + (newDone ? ' · New record!' : '');
+    $('recTime').classList.toggle('new', newTime);
+    $('recDone').classList.toggle('new', newDone);
     showScreen('practiceEnd');
   }
 
@@ -496,7 +528,7 @@
     if (to === 'levels') goQuizLevels(); else showScreen(to);
   }
 
-  /* ---------- 7. WIRE IT UP ---------- */
+  /* ---------- 8. WIRE IT UP ---------- */
   $('boardList').addEventListener('click', chooseBoard);
   $('partList').addEventListener('click', choosePart);
   $('boardBack').addEventListener('click', () => leave('levels'));
@@ -506,7 +538,7 @@
   $('pNext').addEventListener('click', nextPracticeQuestion);
   $('pFinish').addEventListener('click', finishPractice);
   $('sumAgain').addEventListener('click', beginPractice);
-  $('sumTopic').addEventListener('click', () => showScreen('part'));
+  $('sumTopic').addEventListener('click', showParts);
   $('sumLevels').addEventListener('click', () => leave('levels'));
 
   window.startPractice = startPractice;

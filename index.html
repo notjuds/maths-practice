@@ -86,6 +86,10 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 #pSteps{margin:0 0 12px;padding-left:22px;line-height:1.6}
 #pSteps li{margin-bottom:4px}
 .feedback button{margin:0}
+.records{border:1px solid var(--line);border-radius:4px;padding:12px 16px;margin:4px 0 16px;text-align:left}
+.records h3{margin:0 0 6px;font-size:15px;font-weight:500;color:var(--soft)}
+.records p{margin:2px 0;color:var(--ink);display:flex;justify-content:space-between;gap:12px}
+.records .new{color:var(--good)}
 #sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
 /* ---------- Accounts and leaderboards ---------- */
@@ -265,6 +269,11 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       <span>Time <b id="sumTime"></b></span>
       <span>Done <b id="sumDone"></b></span>
       <span>Correct <b id="sumCorrect"></b></span>
+    </div>
+    <div class="records">
+      <h3>Your records for this topic</h3>
+      <p>Longest session <b id="recTime"></b></p>
+      <p>Most questions in one session <b id="recDone"></b></p>
     </div>
     <button id="sumAgain">Keep practising</button>
     <button class="plain" id="sumTopic">Change topic</button>
