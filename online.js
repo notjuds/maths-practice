@@ -20,7 +20,9 @@
     : null;                                   // null = online features switched off
 
   let user = null;                            // the signed-in Supabase user, or null
-  let mode = 'in';                            // 'in' = sign in tab, 'up' = create account tab
+  // 'in' = sign in, 'up' = create account, 'reset' = forgot password,
+  // 'newpass' = choosing a new password after clicking the email link
+  let mode = 'in';
   const board = { level: 'y7', group: '' };   // which leaderboard is showing ('' = worldwide)
 
   /* ---------- 2. PASSWORD RULES ----------
@@ -53,15 +55,29 @@
   const offlineText = "Accounts and leaderboards aren't switched on yet.";
 
   /* ---------- 4. SIGN IN / CREATE ACCOUNT ---------- */
+  // One form, four jobs: show only the fields each mode needs.
+  const MODES = {
+    in:      { button: 'Sign in',           name: false, email: true,  pass: true,  rules: false },
+    up:      { button: 'Create account',    name: true,  email: true,  pass: true,  rules: true  },
+    reset:   { button: 'Send reset link',   name: false, email: true,  pass: false, rules: false },
+    newpass: { button: 'Save new password', name: false, email: false, pass: true,  rules: true  }
+  };
+
   function setMode(m) {
     mode = m;
-    $('tabIn').classList.toggle('on', m === 'in');
+    const c = MODES[m];
+    $('tabIn').classList.toggle('on', m === 'in' || m === 'reset');
     $('tabUp').classList.toggle('on', m === 'up');
-    $('nameRow').hidden = m === 'in';
-    $('rules').hidden = m === 'in';
-    $('accountSubmit').textContent = m === 'in' ? 'Sign in' : 'Create account';
+    $('tabs').hidden = m === 'newpass';
+    $('nameRow').hidden = !c.name;
+    $('emailRow').hidden = !c.email;
+    $('passRow').hidden = !c.pass;
+    $('rules').hidden = !c.rules;
+    $('forgotBtn').hidden = m !== 'in';
+    $('passLabel').textContent = m === 'newpass' ? 'New password' : 'Password';
+    $('accountSubmit').textContent = c.button;
     $('password').autocomplete = m === 'in' ? 'current-password' : 'new-password';
-    say('accountMsg', '');
+    say('accountMsg', m === 'reset' ? 'Enter your email and we’ll send you a link to reset your password.' : '');
     showRules();
   }
 
@@ -80,7 +96,8 @@
     const username = $('displayName').value.trim();
 
     // Check the form before sending anything.
-    if (!/^\S+@\S+\.\S+$/.test(email)) return say('accountMsg', 'Enter a valid email address.', 'err');
+    if (mode !== 'newpass' && !/^\S+@\S+\.\S+$/.test(email)) return say('accountMsg', 'Enter a valid email address.', 'err');
+    if (mode === 'newpass' && !passwordOk(password)) return say('accountMsg', 'Your password doesn’t meet all the rules yet.', 'err');
     if (mode === 'up') {
       if (username.length < 3) return say('accountMsg', 'Display name needs at least 3 characters.', 'err');
       if (!passwordOk(password)) return say('accountMsg', 'Your password doesn’t meet all the rules yet.', 'err');
@@ -89,7 +106,19 @@
     $('accountSubmit').disabled = true;       // stays disabled only while this request runs
     say('accountMsg', mode === 'in' ? 'Signing in…' : 'Creating your account…');
     try {
-      if (mode === 'in') {
+      if (mode === 'reset') {
+        const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL });
+        if (error) throw error;
+        say('accountMsg', 'If that email has an account, a reset link is on its way. Check your inbox (and spam).', 'good');
+      } else if (mode === 'newpass') {
+        const { error } = await db.auth.updateUser({ password });
+        if (error) throw error;
+        $('accountForm').reset();
+        setMode('in');
+        $('signedOut').hidden = true;
+        $('signedIn').hidden = false;
+        $('whoAmI').textContent = `Password changed. You're signed in as ${nameOf(user)}.`;
+      } else if (mode === 'in') {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) throw error;
         $('accountForm').reset();
@@ -249,6 +278,7 @@
   $('userBtn').addEventListener('click', () => openAccount());
   $('boardsBtn').addEventListener('click', openBoards);
   $('tabIn').addEventListener('click', () => setMode('in'));
+  $('forgotBtn').addEventListener('click', () => setMode('reset'));
   $('tabUp').addEventListener('click', () => setMode('up'));
   $('password').addEventListener('input', () => { showRules(); say('accountMsg', ''); });
   $('accountForm').addEventListener('submit', submitAccount);
@@ -280,6 +310,17 @@
     db.auth.onAuthStateChange((event, session) => {
       user = session?.user ?? null;
       updateUserBar();
+      // They clicked the link in a password reset email: ask for a new password.
+      if (event === 'PASSWORD_RECOVERY') {
+        setTimeout(() => {
+          showScreen('account');
+          $('signedOut').hidden = false;
+          $('signedIn').hidden = true;
+          setMode('newpass');
+          say('accountMsg', 'Choose a new password.');
+        }, 0);
+        return;
+      }
       // Supabase asks us not to await its calls inside this callback, so wait a tick.
       if (user) setTimeout(joinPendingGroup, 0);
       // Opened an invite link while signed out: ask them to sign in first.
