@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Maths practice logo: "MP" in white on black, with the site's red accent line -->
+  <rect width="64" height="64" rx="10" fill="#141414"/>
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="miter" stroke-linecap="square">
+    <polyline points="11,43 11,15 20,31 29,15 29,43"/>
+    <path d="M38 43 V15 H45 A7.5 7.5 0 0 1 45 30 H38"/>
+  </g>
+  <rect x="11" y="50" width="42" height="4" fill="#c8371e"/>
+</svg>

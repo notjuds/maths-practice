@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths practice</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and private-group leaderboards for Year 7 to 11 that friends join by invite link. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11) and answer as many quick questions as you can before the timer runs out. AS and A level maths are untimed practice: pick your exam board (AQA, Edexcel, OCR A, OCR B MEI) and Pure, Statistics or Mechanics, then see if each answer is right with a worked solution. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -28,6 +29,7 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
 
 main{width:100%;max-width:560px;background:var(--card);border-radius:6px;padding:32px 28px;
   border:1px solid var(--line);border-top:4px solid var(--accent);text-align:center}
+h1 .logo{width:44px;height:44px;vertical-align:-6px;margin-right:12px}
 h1{margin:0 0 4px;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
 p{margin:0 0 20px;color:var(--soft)}
 
@@ -137,7 +139,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 <body>
 <main>
   <div class="userbar"><button class="link" id="userBtn">Sign in</button></div>
-  <h1>Maths practice</h1>
+  <h1><img src="logo.svg" alt="" class="logo">Maths practice</h1>
 
   <!-- Screen 1: home. Choose a part of the site -->
   <section id="homeScreen">
