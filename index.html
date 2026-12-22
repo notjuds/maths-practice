@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths practice</title>
-<meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and private-group leaderboards for Year 7 to 11 that friends join by invite link. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
+<meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and private-group leaderboards for Year 7 to 11 that friends join by invite link. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11) and answer as many quick questions as you can before the timer runs out. AS and A level maths are untimed practice: pick your exam board (AQA, Edexcel, OCR A, OCR B MEI) and Pure, Statistics or Mechanics, then see if each answer is right with a worked solution. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,16 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .backBtn,#quizBackBtn{margin-top:14px}
 #bestLine{color:var(--ink);font-weight:500;font-size:18px}
 #bestLine.new{color:var(--good)}
+.crumb{margin:0 0 8px;font-size:14px;font-weight:500}
+.pq{font-size:clamp(20px,4.5vw,26px);line-height:1.35;font-weight:700;margin:4px 0 16px}
+.pAnswer{font-size:24px;max-width:280px}
+.hint{font-size:13px;margin:8px 0 4px}
+.feedback{text-align:left;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:4px;padding:12px 16px;margin:12px 0}
+.feedback .msg{font-size:18px;font-weight:700}
+#pRight{margin:0 0 8px;color:var(--ink);font-weight:500}
+#pSteps{margin:0 0 12px;padding-left:22px;line-height:1.6}
+#pSteps li{margin-bottom:4px}
+.feedback button{margin:0}
 #sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
 /* ---------- Accounts and leaderboards ---------- */
@@ -209,6 +219,56 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       <div id="groupList"></div>
     </details>
     <button class="plain backBtn">Back</button>
+  </section>
+
+  <!-- AS / A level practice screens (run by practice.js) -->
+  <section id="boardScreen" hidden>
+    <h2 id="boardLevel"></h2>
+    <p>Which exam board are you doing?</p>
+    <div class="sections two" id="boardList"></div>
+    <button class="plain" id="boardBack">Back</button>
+  </section>
+
+  <section id="partScreen" hidden>
+    <h2 id="partLevel"></h2>
+    <p>Which part do you want to practise?</p>
+    <div class="sections list" id="partList"></div>
+    <button class="plain" id="partBack">Back</button>
+  </section>
+
+  <section id="practiceScreen" hidden>
+    <p id="practiceTitle" class="crumb"></p>
+    <div class="stats">
+      <span>Time <b id="pTime">0:00</b></span>
+      <span>Done <b id="pDone">0</b></span>
+      <span>Correct <b id="pCorrect">0</b></span>
+    </div>
+    <div id="pQuestion" class="pq"></div>
+    <form id="pForm" autocomplete="off">
+      <input id="pAnswer" class="pAnswer" inputmode="decimal" aria-label="Your answer" placeholder="Your answer">
+      <p class="hint">Whole numbers exactly, otherwise 3 significant figures. Fractions like 3/4 are fine.</p>
+      <div><button type="submit" id="pCheck">Check</button><button type="button" id="pSkip" class="plain">Show me how</button></div>
+    </form>
+    <div id="pFeedback" class="feedback" hidden>
+      <p id="pVerdict" class="msg" role="status"></p>
+      <p id="pRight"></p>
+      <ol id="pSteps"></ol>
+      <button id="pNext">Next question</button>
+    </div>
+    <button class="plain" id="pFinish">Finish</button>
+  </section>
+
+  <section id="practiceEndScreen" hidden>
+    <h2>Practice finished</h2>
+    <p id="sumTitle"></p>
+    <div class="stats">
+      <span>Time <b id="sumTime"></b></span>
+      <span>Done <b id="sumDone"></b></span>
+      <span>Correct <b id="sumCorrect"></b></span>
+    </div>
+    <button id="sumAgain">Keep practising</button>
+    <button class="plain" id="sumTopic">Change topic</button>
+    <button class="plain" id="sumLevels">Change level</button>
   </section>
 
   <!-- Screen: are you ready? Shown before every round so the clock doesn't start by surprise -->
@@ -427,11 +487,6 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   }
 
   // ---- A level ----
-  function logs() {
-    const base = pick([2, 3, 5, 10]);
-    const k = randomInt(1, { 2: 7, 3: 4, 5: 3, 10: 4 }[base]);
-    return { text: `log<sub>${base}</sub> ${base ** k}`, answer: k };
-  }
   function fractionalIndices() {
     // [number, root, whole-number root]: e.g. the cube root of 27 is 3
     const [n, r, base] = pick([[4,2,2],[9,2,3],[16,2,4],[25,2,5],[36,2,6],[49,2,7],[64,2,8],[81,2,9],
@@ -441,51 +496,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     if (p === 2 && r % 2 === 0) p = 1;           // 16^(2/4) should be written 16^(1/2)
     return { text: `${n}<sup>${p}/${r}</sup>`, answer: base ** p };
   }
-  function differentiate() {
-    const a = randomInt(1, 5), n = randomInt(2, 4), k = randomInt(1, 3);
-    return { text: `y = ${term(a, n)}<br><small>dy/dx at x = ${k}</small>`, answer: a * n * k ** (n - 1), ask: false };
-  }
-  function integrate() {
-    // ∫ from 0 to k of (n+1)c·xⁿ dx = c·kⁿ⁺¹
-    const n = randomInt(1, 3), c = randomInt(1, 3), k = randomInt(1, 3);
-    return { text: `∫<sub>0</sub><sup>${k}</sup> ${term((n + 1) * c, n)} dx`, answer: c * k ** (n + 1) };
-  }
-  function choose() {
-    const n = randomInt(4, 10), r = randomInt(1, 3);
-    let answer = 1;
-    for (let i = 0; i < r; i++) answer = answer * (n - i) / (i + 1);
-    return { text: `<sup>${n}</sup>C<sub>${r}</sub>`, answer };
-  }
-  function sequences() {
-    const a = randomInt(1, 10), d = randomInt(-3, 6) || 2, n = randomInt(5, 20);
-    return { text: `a = ${a}, d = ${minus(d)}<br><small>u<sub>${n}</sub> = ?</small>`, answer: a + (n - 1) * d, ask: false };
-  }
-  function sumToInfinity() {
-    const a = randomInt(1, 20) * 2;
-    return { text: `a = ${a}, r = ½<br><small>S<sub>∞</sub> = ?</small>`, answer: 2 * a, ask: false };
-  }
-  function composite() {
-    const a = randomInt(2, 5), b = randomInt(1, 9), k = randomInt(-4, 4);
-    return { text: `f(x) = ${a}x + ${b}, g(x) = x<sup>2</sup><br><small>fg(${minus(k)}) = ?</small>`, answer: a * k * k + b, ask: false };
-  }
 
-  function sigma() {
-    const n = randomInt(5, 20);
-    return { text: `<span class="sum">Σ<sup>${n}</sup><sub>r=1</sub></span> r`, answer: n * (n + 1) / 2 };
-  }
-  function chainRule() {
-    // y = (ax + b)ⁿ, so dy/dx = n·a·(ax + b)ⁿ⁻¹; at x = 0 that's n·a·bⁿ⁻¹
-    const a = randomInt(1, 4), b = randomInt(1, 3), n = randomInt(2, 4);
-    return { text: `y = (${a === 1 ? '' : a}x + ${b})<sup>${n}</sup><br><small>dy/dx at x = 0</small>`, answer: n * a * b ** (n - 1), ask: false };
-  }
-  function lnAndE() {
-    const k = randomInt(2, 12);
-    return pick([
-      { text: `e<sup>ln ${k}</sup>`, answer: k },
-      { text: `ln(e<sup>${k}</sup>)`, answer: k },
-      { text: `e<sup>2 ln ${Math.min(k, 9)}</sup>`, answer: Math.min(k, 9) ** 2 }
-    ]);
-  }
 
   /* =========================================================
      3. SECTIONS on the home screen. Each one lists the question
@@ -514,12 +525,11 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   const SECTIONS = [
     { id: 'gcse', name: 'GCSE maths', sign: 'x²',
       about: 'Year 7 to Year 11, each year on its own', children: GCSE_YEARS },
-    { id: 'as', name: 'AS level maths', sign: 'dy',
-      about: 'Logs, fractional indices, differentiation, integration, nCr',
-      makers: [logs, fractionalIndices, differentiate, integrate, choose] },
-    { id: 'alevel', name: 'A level maths', sign: '∫',
-      about: 'Sequences, sum to infinity, sigma, functions, chain rule, ln and e',
-      makers: [sequences, sumToInfinity, sigma, composite, chainRule, lnAndE] }
+    // AS and A level are untimed practice, run by practice.js
+    { id: 'as', name: 'AS level maths', sign: 'dy', practice: true,
+      about: 'Untimed practice with worked solutions. Pick your exam board, then Pure, Statistics or Mechanics' },
+    { id: 'alevel', name: 'A level maths', sign: '∫', practice: true,
+      about: 'Untimed practice with worked solutions. Pick your exam board, then Pure, Statistics or Mechanics' }
   ];
 
   // Picks a random question maker from the section and runs it.
@@ -575,6 +585,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   const screens = {
     home: $('homeScreen'), quiz: $('quizScreen'), papers: $('papersScreen'),
     account: $('accountScreen'), boards: $('boardsScreen'), ready: $('readyScreen'),
+    board: $('boardScreen'), part: $('partScreen'), practice: $('practiceScreen'), practiceEnd: $('practiceEndScreen'),
     game: $('gameScreen'), end: $('endScreen')
   };
   const bar = $('bar');
@@ -649,6 +660,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       renderQuizMenu();
       return;
     }
+    if (section.practice) return startPractice(section);   // AS / A level: no timer
     state.section = section;
     showReady();
   }
@@ -818,6 +830,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   // Shared with online.js, which adds the account and leaderboard screens.
   window.showScreen = show;
   window.goHome = goHome;
+  window.goQuizLevels = goQuiz;
 
   // Exposed only so the question maker can be tested from the console.
   window.makeQuestion = makeQuestion;
@@ -826,5 +839,6 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 <!-- Online features: Supabase library (pinned version), then our own code -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="online.js"></script>
+<script src="practice.js"></script>
 </body>
 </html>
