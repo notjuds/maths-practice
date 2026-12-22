@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maths practice</title>
-<meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and worldwide and private-group leaderboards for Year 7 to 11. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
+<meta name="claude:search" content="A maths practice site with a one-minute quiz, past papers, accounts, and private-group leaderboards for Year 7 to 11 that friends join by invite link. In the quiz, pick GCSE maths (Year 7, 8, 9, 10 or 11), AS level or A level maths, then answer as many quick questions as you can before the timer runs out (negatives, powers, percentages, equations, logs, differentiation, integration and more), then see your score and best. Formal, clean design: white card on a stone-grey background with a thin red countdown ring and number pad style input. Similar to a times-tables speed drill or maths sprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -134,7 +134,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       <button id="papersBtn"><span>Past papers</span>
         <small>AQA, Edexcel, OCR (A) and OCR (MEI)</small></button>
       <button id="boardsBtn"><span>Leaderboards</span>
-        <small>Year 7 to Year 11, worldwide and in private groups</small></button>
+        <small>Year 7 to Year 11, in private groups with your friends or class</small></button>
     </div>
   </section>
 
@@ -186,18 +186,19 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   <!-- Screen: leaderboards (run by online.js) -->
   <section id="boardsScreen" hidden>
     <h2>Leaderboards</h2>
-    <p>Each player's best one minute score.</p>
+    <p>Private boards for your groups. Only members can see a group's scores.</p>
     <div class="levelTabs" id="levelTabs"></div>
-    <div class="boardBar">
-      <label for="boardSelect">Board</label>
-      <select id="boardSelect"><option value="">Worldwide</option></select>
+    <div class="boardBar" id="boardBar">
+      <label for="boardSelect">Group</label>
+      <select id="boardSelect"></select>
     </div>
-    <table>
+    <table id="boardTable">
       <thead><tr><th>#</th><th>Player</th><th>Best</th></tr></thead>
       <tbody id="boardRows"></tbody>
     </table>
     <p class="msg" id="boardMsg" role="status"></p>
-    <details id="groupBox">
+    <button id="boardsSignIn" hidden>Sign in</button>
+    <details id="groupBox" open>
       <summary>Private groups</summary>
       <p>Make a group, then send its invite link to friends or your class. Only members see the group's leaderboard.</p>
       <form class="form" id="groupForm">

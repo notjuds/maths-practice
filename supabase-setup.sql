@@ -125,14 +125,15 @@ language sql security definer stable set search_path = public as $$
   order by g.created_at;
 $$;
 
--- Leaderboard: each player's best score for one level, top 50.
--- gid = null gives the worldwide board; otherwise only that group's members
--- (and only if the person asking is in the group).
-create or replace function public.leaderboard(lvl text, gid uuid default null)
+-- Leaderboard: each player's best score for one level, top 50, for ONE
+-- private group. There is no worldwide board: you must name a group, and
+-- you must be a member of it.
+drop function if exists public.leaderboard(text, uuid);
+create function public.leaderboard(lvl text, gid uuid)
 returns table (rank bigint, username text, best int, is_me boolean)
 language plpgsql security definer stable set search_path = public as $$
 begin
-  if gid is not null and not public.is_member(gid) then
+  if gid is null or not public.is_member(gid) then
     raise exception 'You are not in that group';
   end if;
   return query
@@ -141,7 +142,7 @@ begin
       select s.user_id, max(s.score) as best
       from scores s
       where s.level = lvl
-        and (gid is null or s.user_id in (select user_id from group_members where group_id = gid))
+        and s.user_id in (select user_id from group_members where group_id = gid)
       group by s.user_id
     ) b
     join profiles p on p.id = b.user_id
@@ -151,4 +152,5 @@ end $$;
 
 grant execute on function public.create_group(text), public.join_group(text), public.leave_group(uuid),
   public.my_groups() to authenticated;
-grant execute on function public.leaderboard(text, uuid) to anon, authenticated;
+revoke execute on function public.leaderboard(text, uuid) from public, anon;
+grant execute on function public.leaderboard(text, uuid) to authenticated;

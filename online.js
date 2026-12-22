@@ -23,7 +23,7 @@
   // 'in' = sign in, 'up' = create account, 'reset' = forgot password,
   // 'newpass' = choosing a new password after clicking the email link
   let mode = 'in';
-  const board = { level: 'y7', group: '' };   // which leaderboard is showing ('' = worldwide)
+  const board = { level: 'y7', group: '' };   // which group's board is showing ('' = none yet)
 
   /* ---------- 2. PASSWORD RULES ----------
      Checked here for instant feedback, and again by Supabase on the
@@ -162,10 +162,10 @@
     const { level, score } = e.detail;
     if (!LEVELS.some(([id]) => id === level)) return say('saveMsg', '');   // only Year 7–11 have boards
     if (!db) return say('saveMsg', '');
-    if (!user) return say('saveMsg', 'Sign in to put your scores on the leaderboard.');
+    if (!user) return say('saveMsg', 'Sign in to save your scores and compete in private groups.');
     say('saveMsg', 'Saving to the leaderboard…');
     const { error } = await db.from('scores').insert({ level, score });
-    say('saveMsg', error ? 'Couldn’t save your score: ' + error.message : 'Saved to your account and the leaderboard.', error ? 'err' : 'good');
+    say('saveMsg', error ? 'Couldn’t save your score: ' + error.message : 'Saved to your account and your groups’ leaderboards.', error ? 'err' : 'good');
   }
 
   // Your best score for each level, from every round you've saved. The
@@ -185,38 +185,47 @@
       `<button type="button" class="${id === board.level ? '' : 'plain'}" data-level="${id}">${name}</button>`).join('');
   }
 
+  // Leaderboards are private: you only see boards for groups you're in.
   async function openBoards() {
     showScreen('boards');
     renderLevelTabs();
-    if (!db) { $('boardRows').innerHTML = ''; $('groupBox').hidden = true; return say('boardMsg', offlineText, 'err'); }
-    $('groupBox').hidden = !user;
-    await loadGroups();
+    await refreshBoards();
+  }
+
+  // Shows the right parts of the screen for: offline, signed out, no groups, or groups.
+  async function refreshBoards() {
+    const hasDb = !!db, signedIn = hasDb && !!user;
+    if (signedIn) await loadGroups();
+    const hasGroups = signedIn && $('boardSelect').options.length > 0;
+    $('boardBar').hidden = !hasGroups;
+    $('boardTable').hidden = !hasGroups;
+    $('groupBox').hidden = !signedIn;
+    $('boardsSignIn').hidden = !hasDb || signedIn;
+    $('boardRows').innerHTML = '';
+    if (!hasDb) return say('boardMsg', offlineText, 'err');
+    if (!signedIn) return say('boardMsg', 'Sign in to see your private group leaderboards.');
+    if (!hasGroups) return say('boardMsg', 'You’re not in a group yet. Make one below, or ask a friend for their invite link.');
     loadBoard();
   }
 
   async function loadBoard() {
+    if (!board.group) return;
     say('boardMsg', 'Loading…');
-    const { data, error } = await db.rpc('leaderboard', { lvl: board.level, gid: board.group || null });
+    const { data, error } = await db.rpc('leaderboard', { lvl: board.level, gid: board.group });
     if (error) { $('boardRows').innerHTML = ''; return say('boardMsg', error.message, 'err'); }
     $('boardRows').innerHTML = data.map(r =>
       `<tr class="${r.is_me ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.username)}${r.is_me ? ' (you)' : ''}</td><td>${r.best}</td></tr>`).join('');
-    say('boardMsg', data.length ? (user ? '' : 'Sign in to add your own scores.') : 'No scores yet. Play a round to be first!');
+    say('boardMsg', data.length ? '' : 'No scores in this group yet. Play a round to be first!');
   }
 
   /* ---------- 7. PRIVATE GROUPS ---------- */
   async function loadGroups() {
     const select = $('boardSelect');
-    if (!user) {
-      select.innerHTML = '<option value="">Worldwide</option>';
-      board.group = '';
-      $('groupList').innerHTML = '';
-      return;
-    }
     const { data, error } = await db.rpc('my_groups');
     if (error) return say('groupMsg', error.message, 'err');
-    select.innerHTML = '<option value="">Worldwide</option>' +
-      data.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
-    if (!data.some(g => g.id === board.group)) board.group = '';
+    select.innerHTML = data.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+    // Keep the chosen group if you're still in it, otherwise show your first group.
+    if (!data.some(g => g.id === board.group)) board.group = data[0]?.id || '';
     select.value = board.group;
     $('groupList').innerHTML = data.length ? data.map(g => `
       <div class="group">
@@ -237,8 +246,8 @@
     const { data: code, error } = await db.rpc('create_group', { group_name: name });
     if (error) return say('groupMsg', error.message, 'err');
     $('groupName').value = '';
+    await refreshBoards();
     say('groupMsg', `Group made! Copy its invite link below and send it to people.`, 'good');
-    await loadGroups();
   }
 
   async function groupListClick(e) {
@@ -249,9 +258,8 @@
     }
     if (leave) {
       await db.rpc('leave_group', { gid: leave.dataset.leave });
+      await refreshBoards();
       say('groupMsg', 'You left the group.');
-      await loadGroups();
-      loadBoard();
     }
   }
 
@@ -279,7 +287,6 @@
     else {
       const option = [...$('boardSelect').options].find(o => o.textContent === name);
       if (option) { board.group = option.value; $('boardSelect').value = option.value; loadBoard(); }
-      $('groupBox').open = true;
       say('groupMsg', `You joined ${name}!`, 'good');
     }
     return true;
@@ -288,6 +295,7 @@
   /* ---------- 9. WIRE IT UP ---------- */
   $('userBtn').addEventListener('click', () => openAccount());
   $('boardsBtn').addEventListener('click', openBoards);
+  $('boardsSignIn').addEventListener('click', () => openAccount());
   $('tabIn').addEventListener('click', () => setMode('in'));
   $('forgotBtn').addEventListener('click', () => setMode('reset'));
   $('tabUp').addEventListener('click', () => setMode('up'));
