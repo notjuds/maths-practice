@@ -25,12 +25,15 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
-  font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:16px;overflow-x:clip}
+  font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 
-main{width:100%;max-width:560px;background:var(--card);border-radius:6px;padding:32px 28px;
-  border:1px solid var(--line);border-top:4px solid var(--accent);text-align:center}
-h1 .logo{width:44px;height:44px;vertical-align:-6px;margin-right:12px}
-h1{margin:0 0 4px;font-size:36px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
+/* Top bar on every page: logo and name on the left, account on the right */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;
+  background:var(--card);border-top:4px solid var(--accent);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand .logo{width:36px;height:36px}
+main{width:calc(100% - 32px);max-width:560px;margin:32px auto;background:var(--card);border-radius:6px;padding:32px 28px;
+  border:1px solid var(--line);text-align:center}
 p{margin:0 0 20px;color:var(--soft)}
 
 /* Countdown ring: an SVG circle whose dash length shrinks as time runs out */
@@ -95,7 +98,6 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 #sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
 /* ---------- Accounts and leaderboards ---------- */
-.userbar{display:flex;justify-content:flex-end;margin:-16px -8px 4px}
 button.link{background:none;border:0;color:var(--soft);min-height:36px;padding:4px 8px;margin:0;font-size:14px;text-decoration:underline}
 button.link:hover{background:none;color:var(--accent)}
 .form{display:grid;gap:14px;text-align:left;margin:0 auto 8px;max-width:380px}
@@ -133,13 +135,49 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .group div{display:flex;gap:6px;flex-wrap:wrap}
 .group button{margin:0;min-height:36px;padding:6px 12px;font-size:14px}
 
+/* ---------- Laptop view: wider page, more per row, practice in two columns ---------- */
+@media (min-width:900px){
+  main{max-width:980px;padding:40px 56px;margin-top:40px}
+  h2{font-size:30px}
+  .sections,.sections.list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sections button{padding:20px}
+  #question,.big{font-size:52px}
+  .timer{width:200px;height:200px}
+  #practiceScreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;
+    grid-template-areas:"title title" "stats stats" "q fb" "form fb" "finish finish"}
+  #practiceTitle{grid-area:title} #practiceScreen .stats{grid-area:stats} #pQuestion{grid-area:q;text-align:left}
+  #pForm{grid-area:form;text-align:left} #pFeedback{grid-area:fb;margin-top:0} #pFinish{grid-area:finish;justify-self:center}
+  #pForm .hint{text-align:left}
+  .pAnswer{max-width:none;width:100%}
+}
+
+/* ---------- Mobile view: full screen, big buttons, everything stacked ---------- */
+@media (max-width:600px){
+  .topbar{padding:10px 16px}
+  .brand{font-size:17px}
+  .brand .logo{width:30px;height:30px}
+  main{width:100%;margin:0;border:0;border-radius:0;padding:24px 16px 32px;min-height:calc(100vh - 58px)}
+  h2{font-size:22px}
+  main>section>button,form button{width:100%;margin:6px 0}
+  .tabs button{width:auto;flex:1}
+  .timer{width:140px;height:140px}
+  #time{font-size:38px}
+  .stats{gap:18px}
+  #question,.big{font-size:32px}
+  input{max-width:none}
+  .levelTabs button{flex:1 1 30%}
+  .sections button{padding:14px}
+}
+
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<header class="topbar">
+  <a class="brand" href="./" id="brandLink"><img src="logo.svg" alt="" class="logo">Maths practice</a>
+  <button class="link" id="userBtn">Sign in</button>
+</header>
 <main>
-  <div class="userbar"><button class="link" id="userBtn">Sign in</button></div>
-  <h1><img src="logo.svg" alt="" class="logo">Maths practice</h1>
 
   <!-- Screen 1: home. Choose a part of the site -->
   <section id="homeScreen">
@@ -809,6 +847,8 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     renderQuizMenu();
     show('home');
     $('quizBtn').addEventListener('click', goQuiz);
+    // The logo and name in the top bar take you home.
+    $('brandLink').addEventListener('click', e => { e.preventDefault(); goQuiz(); goHome(); });
     $('quizBackBtn').addEventListener('click', quizBack);
     renderPapers(PAPERS[0].id);
     $('papersBtn').addEventListener('click', () => show('papers'));
