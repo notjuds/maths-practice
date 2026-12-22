@@ -208,6 +208,15 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     <button class="plain backBtn">Back</button>
   </section>
 
+  <!-- Screen: are you ready? Shown before every round so the clock doesn't start by surprise -->
+  <section id="readyScreen" hidden>
+    <h2 id="readyLevel"></h2>
+    <p>You have 60 seconds. Right answers move on by themselves, press Enter for wrong ones.</p>
+    <div class="big">Are you ready?</div>
+    <button id="readyBtn">I'm ready</button>
+    <button id="notReadyBtn" class="plain">Back</button>
+  </section>
+
   <!-- Screen 4: playing -->
   <section id="gameScreen" hidden>
     <p id="sectionName"></p>
@@ -560,7 +569,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   const $ = id => document.getElementById(id);
   const screens = {
     home: $('homeScreen'), quiz: $('quizScreen'), papers: $('papersScreen'),
-    account: $('accountScreen'), boards: $('boardsScreen'),
+    account: $('accountScreen'), boards: $('boardsScreen'), ready: $('readyScreen'),
     game: $('gameScreen'), end: $('endScreen')
   };
   const bar = $('bar');
@@ -636,7 +645,14 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
       return;
     }
     state.section = section;
-    startGame();
+    showReady();
+  }
+
+  // The "Are you ready?" screen. The timer only starts when they press I'm ready.
+  function showReady() {
+    $('readyLevel').textContent = state.section.name;
+    show('ready');
+    $('readyBtn').focus();                 // so pressing Enter also starts
   }
 
   function startGame() {
@@ -760,7 +776,9 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     document.querySelectorAll('.backBtn').forEach(b => b.addEventListener('click', goHome));
     // One listener on the grid handles every section button ("event delegation").
     $('sections').addEventListener('click', pickSection);
-    $('againBtn').addEventListener('click', startGame);
+    $('againBtn').addEventListener('click', showReady);
+    $('readyBtn').addEventListener('click', startGame);
+    $('notReadyBtn').addEventListener('click', goQuiz);
     $('levelsBtn').addEventListener('click', goQuiz);
     $('quitBtn').addEventListener('click', goQuiz);
     $('skipBtn').addEventListener('click', skip);
