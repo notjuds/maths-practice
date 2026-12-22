@@ -86,6 +86,7 @@ button.link:hover{background:none;color:var(--accent)}
 .form input,.form select,.boardBar select{font:inherit;font-size:16px;max-width:none;width:100%;text-align:left;padding:10px;
   border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
 .form button[type=submit]{margin:4px 0 0}
+#forgotBtn{justify-self:center}
 .tabs{display:flex;justify-content:center;gap:0;margin:16px 0 18px}
 .tabs button{margin:0;border-radius:0}
 .tabs button.on{background:var(--ink);color:var(--card)}
@@ -157,18 +158,19 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   <!-- Screen: sign in / create account (run by online.js) -->
   <section id="accountScreen" hidden>
     <div id="signedOut">
-      <div class="tabs">
+      <div class="tabs" id="tabs">
         <button class="plain on" id="tabIn" type="button">Sign in</button>
         <button class="plain" id="tabUp" type="button">Create account</button>
       </div>
       <form class="form" id="accountForm" novalidate>
         <label id="nameRow" hidden>Display name <small>Shown on leaderboards, 3 to 20 characters. Don't use your full name.</small>
           <input id="displayName" maxlength="20" autocomplete="nickname"></label>
-        <label>Email <input id="email" type="email" autocomplete="email"></label>
-        <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+        <label id="emailRow">Email <input id="email" type="email" autocomplete="email"></label>
+        <label id="passRow"><span id="passLabel">Password</span> <input id="password" type="password" autocomplete="current-password"></label>
         <ul id="rules" hidden></ul>
         <p class="msg" id="accountMsg" role="status"></p>
         <button type="submit" id="accountSubmit">Sign in</button>
+        <button type="button" class="link" id="forgotBtn">Forgot password?</button>
       </form>
     </div>
     <div id="signedIn" hidden>
