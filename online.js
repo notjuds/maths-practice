@@ -165,7 +165,18 @@
     if (!user) return say('saveMsg', 'Sign in to put your scores on the leaderboard.');
     say('saveMsg', 'Saving to the leaderboard…');
     const { error } = await db.from('scores').insert({ level, score });
-    say('saveMsg', error ? 'Couldn’t save your score: ' + error.message : 'Saved to the leaderboard.', error ? 'err' : 'good');
+    say('saveMsg', error ? 'Couldn’t save your score: ' + error.message : 'Saved to your account and the leaderboard.', error ? 'err' : 'good');
+  }
+
+  // Your best score for each level, from every round you've saved. The
+  // database rules only let you read your own scores. Sent to index.html.
+  async function loadAccountBests() {
+    if (!user) return document.dispatchEvent(new CustomEvent('account-bests', { detail: null }));
+    const { data, error } = await db.from('scores').select('level, score').eq('user_id', user.id);
+    if (error) return;                         // keep showing this browser's bests
+    const bests = {};
+    for (const row of data) bests[row.level] = Math.max(bests[row.level] || 0, row.score);
+    document.dispatchEvent(new CustomEvent('account-bests', { detail: bests }));
   }
 
   /* ---------- 6. LEADERBOARDS ---------- */
@@ -308,8 +319,10 @@
   if (db) {
     // Runs on page load (with any saved sign-in) and whenever someone signs in or out.
     db.auth.onAuthStateChange((event, session) => {
+      const changed = (session?.user?.id ?? null) !== (user?.id ?? null);
       user = session?.user ?? null;
       updateUserBar();
+      if (changed || event === 'INITIAL_SESSION') setTimeout(loadAccountBests, 0);
       // They clicked the link in a password reset email: ask for a new password.
       if (event === 'PASSWORD_RECOVERY') {
         setTimeout(() => {

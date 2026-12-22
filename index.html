@@ -74,6 +74,8 @@ h2{margin:12px 0 4px;font-size:24px;line-height:1.15}
 .sections.list{grid-template-columns:1fr}
 .sections.two{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 2 per row inside a folder */
 .backBtn,#quizBackBtn{margin-top:14px}
+#bestLine{color:var(--ink);font-weight:500;font-size:18px}
+#bestLine.new{color:var(--good)}
 #sectionName{margin:0 0 4px;font-weight:500;font-size:14px;color:var(--soft)}
 
 /* ---------- Accounts and leaderboards ---------- */
@@ -242,8 +244,9 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   <section id="endScreen" hidden>
     <p>Time's up!</p>
     <div id="finalScore" class="big"></div>
-    <p class="msg" id="saveMsg" role="status"></p>
     <p id="endDetail"></p>
+    <p id="bestLine"></p>
+    <p class="msg" id="saveMsg" role="status"></p>
     <button id="againBtn">Play again</button>
     <button id="levelsBtn" class="plain">Change level</button>
   </section>
@@ -533,6 +536,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     endsAt: 0,        // timestamp (ms) when the round finishes
     timerId: null,
     section: SECTIONS[0],  // the section being played
+    accountBest: null,     // best scores from your account when signed in (Year 7–11), else null
     menu: null,            // the folder being shown (null = top list)
     best: {}               // best score per section, e.g. { gcse: 14, alevel: 9 }
   };
@@ -594,7 +598,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
         <span>${s.name}</span>
         <small>${s.about}</small>
         <small>${s.children ? s.children.length + ' levels inside' :
-                 state.best[s.id] ? 'Best: ' + state.best[s.id] : 'Not played yet'}</small>
+                 bestFor(s.id) ? 'Best: ' + bestFor(s.id) : 'Not played yet'}</small>
       </button>`).join('');
   }
 
@@ -716,11 +720,17 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   function endGame() {
     clearInterval(state.timerId);
     const id = state.section.id;
-    const isBest = state.score > (state.best[id] || 0);
-    if (isBest) { state.best[id] = state.score; saveBest(); }
-    $('finalScore').textContent = `${state.score} correct`;
-    $('endDetail').textContent =
-      `${state.wrong} wrong · ` + (isBest ? 'New best score!' : `Best: ${state.best[id]}`);
+    const before = bestFor(id);                // best score before this round
+    const isBest = state.score > before;
+    if (state.score > (state.best[id] || 0)) { state.best[id] = state.score; saveBest(); }
+    if (usesAccount(id)) state.accountBest[id] = Math.max(before, state.score);
+    $('finalScore').textContent = `You got ${state.score}`;
+    $('endDetail').textContent = `${state.score} correct · ${state.wrong} wrong`;
+    const where = usesAccount(id) ? ' (from your account)' : '';
+    $('bestLine').textContent = isBest && before > 0
+      ? `New best score! Your old best was ${before}.`
+      : isBest ? 'New best score!' : `Your best for ${state.section.name}: ${before}${where}`;
+    $('bestLine').classList.toggle('new', isBest);
     show('end');
     $('againBtn').focus();
     // Tell online.js a round finished, so it can save the score to the leaderboard.
@@ -743,6 +753,15 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
   }
 
   // Best score is kept in this browser only. try/catch because storage can be blocked.
+  // Signed in: Year 7–11 bests come from your account (any device).
+  // Otherwise, and for AS/A level, they come from this browser.
+  function usesAccount(id) {
+    return state.accountBest !== null && /^y\d+$/.test(id);
+  }
+  function bestFor(id) {
+    return usesAccount(id) ? (state.accountBest[id] || 0) : (state.best[id] || 0);
+  }
+
   // Scores are stored as JSON text, e.g. '{"add":14,"times":9}'.
   function loadBest() {
     try {
@@ -778,6 +797,11 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
     $('sections').addEventListener('click', pickSection);
     $('againBtn').addEventListener('click', showReady);
     $('readyBtn').addEventListener('click', startGame);
+    // online.js sends your account's best scores when you sign in (null when you sign out).
+    document.addEventListener('account-bests', e => {
+      state.accountBest = e.detail;
+      renderQuizMenu();
+    });
     $('notReadyBtn').addEventListener('click', goQuiz);
     $('levelsBtn').addEventListener('click', goQuiz);
     $('quitBtn').addEventListener('click', goQuiz);
